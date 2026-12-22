@@ -1,0 +1,311 @@
+// Page renderers: home, category, about, privacy, 404.
+import { SITE, LOCALES, LANGS_COUNT, DEFAULT_LOCALE } from './i18n/index.mjs';
+import {
+  esc, fmt, num, ICON, layout, alternates, emojiGrid, breadcrumb, searchTextFor,
+  homePath, categoryPath, aboutPath, privacyPath, emojiPath,
+} from './ui.mjs';
+
+const titleCase = (s) => s.replace(/(^|[\s&-])([a-z])/g, (m, p, c) => p + c.toUpperCase());
+
+// Display name for a category in a given locale ("Smileys & Emotion" in EN).
+export function categoryName(locale, cat) {
+  const name = cat.names[locale.code];
+  return locale.code === 'en' ? titleCase(name) : name;
+}
+
+const capFirst = (s, locale) => (locale.code === 'en' ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+const listSep = (locale) => (['zh-cn', 'zh-tw', 'ja'].includes(locale.code) ? '、' : ', ');
+
+export function renderHome(locale, site) {
+  const t = locale.t;
+  const alt = alternates('/');
+  const home = homePath(locale);
+  const total = num(locale, site.emojis.length);
+  const badge = fmt(t.heroBadge, { count: total, cats: site.categories.length, langs: LANGS_COUNT });
+  const lead = fmt(t.heroLead, { count: total });
+  const title = t.titleHome;
+  const description = t.descHome;
+
+  const decor = t.decorEmoji
+    .map((em, i) => `<span class="decor d${i + 1}" aria-hidden="true">${em}</span>`)
+    .join('');
+  const chips = t.chips
+    .map((c) => `<button type="button" class="chip" data-search-chip="${esc(c.q)}"><span aria-hidden="true">${c.e}</span><span>${esc(c.q)}</span></button>`)
+    .join('');
+  const catCards = site.categories
+    .map(
+      (c) => `<a class="cat-card" href="${categoryPath(locale, c)}" style="--c:${c.color}">
+  <span class="cat-icon" aria-hidden="true">${c.icon}</span>
+  <span class="cat-body"><span class="cat-name">${esc(categoryName(locale, c))}</span><span class="cat-count">${esc(fmt(t.viewCategory, { count: num(locale, c.emojis.length) }))}</span></span>
+  <span class="cat-arrow" aria-hidden="true">${ICON.arrowRight}</span>
+</a>`,
+    )
+    .join('');
+  const features = t.features
+    .map((f) => `<div class="feature"><span class="feature-icon" aria-hidden="true">${f.icon}</span><h3>${esc(f.title)}</h3><p>${esc(f.desc)}</p></div>`)
+    .join('');
+  const faq = t.faq
+    .map((f) => `<details class="faq-item"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
+    .join('');
+
+  const body = `<main id="main">
+<section class="hero" id="search">
+  <div class="hero-decor" aria-hidden="true">${decor}</div>
+  <div class="wrap hero-inner">
+    <p class="badge">${esc(badge)}</p>
+    <h1>${t.heroTitleHtml}</h1>
+    <p class="lead">${esc(lead)}</p>
+    <form class="search" id="search-form" role="search" action="${home}" method="get" autocomplete="off">
+      <span class="search-icon" aria-hidden="true">${ICON.search}</span>
+      <input id="search-input" name="q" type="search" placeholder="${esc(t.searchPlaceholder)}" aria-label="${esc(t.searchAria)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button type="button" class="search-clear" id="search-clear" aria-label="${esc(t.searchClear)}" hidden>${ICON.x}</button>
+    </form>
+    <div class="chips chips-center"><span class="chips-label">${esc(t.searchPopular)}</span>${chips}</div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="section search-section" id="search-section" hidden aria-live="polite">
+    <div class="section-head"><h2 id="search-title"></h2><p class="sub" id="search-count"></p></div>
+    <ul class="emoji-grid" id="search-grid"></ul>
+    <div class="empty" id="search-empty" hidden><p class="empty-emoji" aria-hidden="true">🔍</p><p class="empty-title" id="search-empty-text"></p><p class="sub">${esc(t.searchNoneHint)}</p></div>
+  </section>
+
+  <section class="section" id="recent-section" data-hide-on-search hidden>
+    <div class="section-head"><h2>${esc(t.recentTitle)}</h2><button type="button" class="link-btn" id="recent-clear">${esc(t.recentClear)}</button></div>
+    <ul class="emoji-grid" id="recent-grid"></ul>
+  </section>
+
+  <section class="section" id="fav-section" data-hide-on-search hidden>
+    <div class="section-head"><h2>${esc(t.favoritesTitle)}</h2></div>
+    <ul class="emoji-grid" id="fav-grid"></ul>
+  </section>
+
+  <section class="section" id="popular" data-hide-on-search>
+    <div class="section-head"><h2>${esc(t.popularTitle)}</h2><p class="sub">${esc(t.popularSub)}</p></div>
+    ${emojiGrid(site.popular, locale, { id: 'popular-grid' })}
+  </section>
+
+  <section class="section" id="categories" data-hide-on-search>
+    <div class="section-head"><h2>${esc(t.categoriesTitle)}</h2><p class="sub">${esc(t.categoriesSub)}</p></div>
+    <div class="cat-grid">${catCards}</div>
+  </section>
+
+  <section class="section" id="features" data-hide-on-search>
+    <div class="feature-grid">${features}</div>
+  </section>
+
+  <section class="section faq" id="faq" data-hide-on-search>
+    <div class="section-head"><h2>${esc(t.faqTitle)}</h2></div>
+    <div class="faq-list">${faq}</div>
+  </section>
+</div>
+</main>`;
+
+  const websiteLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE.origin}/#website`,
+        name: locale.brand,
+        alternateName: ['emoji小捕手', 'Emoji Catcher'],
+        url: `${SITE.origin}/`,
+        description,
+        inLanguage: locale.htmlLang,
+        publisher: { '@id': `${SITE.origin}/#organization` },
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: { '@type': 'EntryPoint', urlTemplate: `${SITE.origin}${home}?q={search_term_string}` },
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${SITE.origin}/#organization`,
+        name: SITE.orgNameZh,
+        alternateName: SITE.orgNameEn,
+        url: `${SITE.origin}/`,
+        email: SITE.email,
+        logo: `${SITE.origin}/assets/icon-512.png`,
+      },
+    ],
+  };
+  const faqLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: t.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
+
+  return layout({
+    locale, title, description, alt, canonicalPath: home, site,
+    jsonLd: [websiteLd, faqLd], body,
+  });
+}
+
+export function renderCategory(locale, site, cat) {
+  const t = locale.t;
+  const suffix = `/category/${cat.key}/`;
+  const alt = alternates(suffix);
+  const home = homePath(locale);
+  const name = categoryName(locale, cat);
+  const countPlain = cat.emojis.length;
+  const countFmt = num(locale, countPlain);
+  const tagline = locale.catTaglines[cat.key];
+  const title = fmt(t.catTitleTpl, { name, count: countFmt });
+  const description = fmt(t.catDescTpl, { count: countFmt, name, tagline });
+  const h1 = fmt(t.catH1Tpl, { name });
+  const intro = `${tagline}. ${fmt(t.catIntroTpl, { count: countFmt, name })}`;
+
+  const otherCats = site.categories
+    .filter((c) => c.key !== cat.key)
+    .map(
+      (c) => `<a class="cat-chip" href="${categoryPath(locale, c)}" style="--c:${c.color}"><span aria-hidden="true">${c.icon}</span><span>${esc(categoryName(locale, c))}</span><span class="cat-chip-count">${num(locale, c.emojis.length)}</span></a>`,
+    )
+    .join('');
+
+  const body = `<main id="main">
+<div class="wrap">
+  ${breadcrumb(locale, [{ name: t.breadcrumbHome, href: home }, { name }])}
+  <header class="page-head" style="--c:${cat.color}">
+    <span class="page-head-icon" aria-hidden="true">${cat.icon}</span>
+    <div class="page-head-text">
+      <h1>${esc(h1)} <span class="count-pill">${countFmt}</span></h1>
+      <p class="lead">${esc(intro)}</p>
+    </div>
+  </header>
+  <div class="filter-bar">
+    <label class="filter-box"><span class="search-icon" aria-hidden="true">${ICON.search}</span><input id="cat-filter" type="search" placeholder="${esc(t.filterPlaceholder)}" aria-label="${esc(t.filterPlaceholder)}" autocomplete="off" spellcheck="false"></label>
+  </div>
+  ${emojiGrid(cat.emojis, locale, { id: 'cat-grid', searchFor: (e) => searchTextFor(e, locale.code) })}
+  <div class="empty" id="cat-empty" hidden><p class="empty-emoji" aria-hidden="true">🔍</p><p class="empty-title" id="cat-empty-text"></p><a class="btn btn-primary" id="cat-empty-link" href="${home}">${esc(t.searchAria)}</a></div>
+  <nav class="other-cats" aria-label="${esc(t.browseOtherCats)}">
+    <h2 class="other-cats-title">${esc(t.browseOtherCats)}</h2>
+    <div class="cat-chips">${otherCats}</div>
+  </nav>
+</div>
+</main>`;
+
+  const canonical = SITE.origin + categoryPath(locale, cat);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: title,
+        description,
+        inLanguage: locale.htmlLang,
+        isPartOf: { '@id': `${SITE.origin}/#website` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: countPlain,
+          itemListElement: cat.emojis.slice(0, 60).map((e, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            url: SITE.origin + emojiPath(locale, e),
+            name: `${e.emoji} ${e.i18n[locale.code].label}`,
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.breadcrumbHome, item: SITE.origin + home },
+          { '@type': 'ListItem', position: 2, name, item: canonical },
+        ],
+      },
+    ],
+  };
+
+  return layout({
+    locale, title, description, alt, canonicalPath: categoryPath(locale, cat), site, jsonLd: [ld], body,
+  });
+}
+
+export function renderProsePage(locale, site, kind) {
+  const t = locale.t;
+  const isAbout = kind === 'about';
+  const suffix = isAbout ? '/about/' : '/privacy/';
+  const path = isAbout ? aboutPath(locale) : privacyPath(locale);
+  const alt = alternates(suffix);
+  const home = homePath(locale);
+  const title = `${isAbout ? t.aboutTitle : t.privacyTitle} | ${locale.brand}`;
+  const description = isAbout ? t.aboutDesc : t.privacyDesc;
+  const paragraphs = (isAbout ? t.aboutParagraphs : t.privacyParagraphs).map((p) => `<p>${esc(p)}</p>`).join('\n');
+  const contact = isAbout
+    ? `<div class="contact-card"><h2>${esc(t.contactLabel)}</h2><a class="contact-mail" href="mailto:${SITE.email}">${SITE.email}</a><p>${esc(t.brandFooterNote)}</p></div>`
+    : '';
+
+  const body = `<main id="main">
+<div class="wrap">
+  ${breadcrumb(locale, [{ name: t.breadcrumbHome, href: home }, { name: isAbout ? t.aboutTitle : t.privacyTitle }])}
+  <article class="prose">
+    <h1>${esc(isAbout ? t.aboutTitle : t.privacyTitle)}</h1>
+    ${paragraphs}
+    ${contact}
+    <p class="prose-back"><a class="btn btn-ghost" href="${home}">${ICON.arrowLeft}<span>${esc(t.notFoundBtn)}</span></a></p>
+  </article>
+</div>
+</main>`;
+
+  const canonical = SITE.origin + path;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: title,
+        description,
+        inLanguage: locale.htmlLang,
+        isPartOf: { '@id': `${SITE.origin}/#website` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.breadcrumbHome, item: SITE.origin + home },
+          { '@type': 'ListItem', position: 2, name: isAbout ? t.aboutTitle : t.privacyTitle, item: canonical },
+        ],
+      },
+    ],
+  };
+
+  return layout({ locale, title, description, alt, canonicalPath: path, site, jsonLd: [ld], body });
+}
+
+export function render404(site) {
+  const locale = DEFAULT_LOCALE;
+  const t = locale.t;
+  const alt = alternates('/');
+  const home = homePath(locale);
+  const langLinks = LOCALES.map(
+    (l) => `<a class="chip" href="${l.prefix}/" hreflang="${l.hreflang}" lang="${l.htmlLang}"><span aria-hidden="true">${l.flag}</span><span>${esc(l.name)}</span></a>`,
+  ).join('');
+  const body = `<main id="main">
+<div class="wrap">
+  <section class="notfound">
+    <p class="notfound-emoji" aria-hidden="true">🫥</p>
+    <h1>404 · ${esc(t.notFoundTitle)}</h1>
+    <p class="lead">${esc(t.notFoundDesc)}</p>
+    <div class="notfound-actions">
+      <a class="btn btn-primary" href="${home}">${esc(t.notFoundBtn)}</a>
+      <a class="btn btn-ghost" href="${home}#search">${esc(t.notFoundSearch)}</a>
+    </div>
+    <div class="chips chips-center">${langLinks}</div>
+  </section>
+</div>
+</main>`;
+  return layout({ locale, title: `404 · ${t.notFoundTitle} | ${locale.brand}`, description: t.notFoundDesc, alt, canonicalPath: '/404.html', site, body, noindex: true });
+}

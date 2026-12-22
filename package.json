@@ -1,0 +1,17 @@
+{
+  "name": "emoji-catcher",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify.mjs",
+    "assets": "node scripts/generate-assets.mjs",
+    "preview": "node scripts/serve.mjs",
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs"
+  },
+  "description": "Emoji小捕手 — 多语言 Emoji 表情复制网站 (emoji.webcoding.com.cn)",
+  "dependencies": {
+    "emojibase-data": "^18.0.0"
+  },
+  "private": true,
+  "type": "module"
+}

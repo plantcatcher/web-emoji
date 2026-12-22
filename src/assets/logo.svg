@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Emoji Catcher">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6c4bf4"/>
+      <stop offset=".55" stop-color="#ff5d8f"/>
+      <stop offset="1" stop-color="#ffb020"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#g)"/>
+  <circle cx="29" cy="28" r="17" fill="none" stroke="#fff" stroke-width="4" opacity=".96"/>
+  <line x1="41.5" y1="40.5" x2="52" y2="51" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="23" cy="25" r="2.7" fill="#fff"/>
+  <circle cx="35" cy="25" r="2.7" fill="#fff"/>
+  <path d="M21.5 32.5c2.2 3.4 4.8 5 7.5 5s5.3-1.6 7.5-5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M50 9.5l1.7 3.8 3.8 1.7-3.8 1.7L50 20.5l-1.7-3.8L44.5 15l3.8-1.7z" fill="#ffe27a"/>
+</svg>
