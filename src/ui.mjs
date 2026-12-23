@@ -52,6 +52,15 @@ export function alternates(suffix = '/') {
 
 const THEME_INIT = `(function(){try{var t=localStorage.getItem('ec.theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){}})();`;
 
+// Google Tag Manager / GA4 (container GTM-NSQCC8Z8). Loaded as early as
+// possible in <head> so the container initializes before page scripts run.
+const GT_HOUSE_HEAD = `<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-NSQCC8Z8');</script>
+<!-- End Google Tag Manager -->`;
+const GT_HOUSE_BODY = `<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NSQCC8Z8" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->`;
+
 function renderHeader(locale, altHrefs) {
   const t = locale.t;
   const home = homePath(locale);
@@ -203,6 +212,7 @@ export function layout({
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${GT_HOUSE_HEAD}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
@@ -233,6 +243,7 @@ ${ogAlternates}
 ${ldScripts}
 </head>
 <body>
+${GT_HOUSE_BODY}
 <a class="skip-link" href="#main">${esc(t.skip)}</a>
 ${renderHeader(locale, alt.hrefs)}
 ${body}

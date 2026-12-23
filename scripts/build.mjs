@@ -20,15 +20,26 @@ fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
 const site = loadData();
-console.log(`Data: ${site.emojis.length} emojis, ${site.categories.length} categories, ${site.popular.length} popular, ${LOCALES.length} locales`);
+console.log(`Data: ${site.emojis.length} emojis, ${site.categories.length} categories (${site.categories.length - site.categories.filter((c) => c.kind !== 'group').length} groups + ${site.categories.filter((c) => c.kind !== 'group').length} collections), ${site.popular.length} popular, ${LOCALES.length} locales`);
 
 // Sanity: every locale must define the same UI keys as English.
 const enKeys = Object.keys(LOCALES[0].t).sort().join(',');
+const baseCats = site.categories.filter((c) => c.kind === 'group');
+const collCats = site.categories.filter((c) => c.kind !== 'group');
+const collKeys = collCats.map((c) => c.key).sort().join(',');
+if (!collCats.length || collCats.some((c) => !c.emojis.length)) throw new Error('collection metadata is empty');
 for (const l of LOCALES) {
   const keys = Object.keys(l.t).sort().join(',');
   if (keys !== enKeys) throw new Error(`i18n key mismatch for locale ${l.code}`);
-  if (!l.catTaglines || Object.keys(l.catTaglines).length !== site.categories.length) {
+  if (!l.catTaglines || Object.keys(l.catTaglines).length !== baseCats.length) {
     throw new Error(`catTaglines mismatch for locale ${l.code}`);
+  }
+  if (!l.collections || Object.keys(l.collections).sort().join(',') !== collKeys) {
+    throw new Error(`collections mismatch for locale ${l.code}`);
+  }
+  for (const c of collCats) {
+    const info = l.collections[c.key];
+    if (!info?.name || !info?.tagline) throw new Error(`missing collection name/tagline for ${c.key} in ${l.code}`);
   }
 }
 

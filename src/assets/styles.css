@@ -581,6 +581,14 @@ body.is-searching [data-hide-on-search] { display: none; }
   transition: transform .18s;
 }
 .cat-card:hover .cat-arrow { transform: translateX(3px); }
+.collection-subtitle {
+  margin: 26px 0 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+.collection-subtitle:first-of-type { margin-top: 14px; }
+.collection-sub { margin: 0 0 12px; color: var(--muted); font-size: .88rem; }
 
 /* ---------- Features & FAQ ---------- */
 .feature-grid {

@@ -106,6 +106,10 @@ export function renderEmojiPage(locale, site, e) {
     { name: `${e.emoji} ${label}` },
   ]);
 
+  const collPills = (e.collections || [])
+    .map((c) => `<a class="cat-pill" href="${categoryPath(locale, c)}" style="--c:${c.color}"><span aria-hidden="true">${c.icon}</span><span>${esc(categoryName(locale, c))}</span></a>`)
+    .join('');
+
   const body = `<main id="main">
 <div class="wrap">
   ${crumb}
@@ -122,6 +126,7 @@ export function renderEmojiPage(locale, site, e) {
       </div>
       <div class="detail-meta">
         <a class="cat-pill" href="${categoryPath(locale, cat)}" style="--c:${cat.color}"><span aria-hidden="true">${cat.icon}</span><span>${esc(catName)}</span></a>
+        ${collPills}
         <span class="meta-pill">Emoji ${esc(version)}</span>
       </div>
       <p class="detail-about">${esc(about)}</p>

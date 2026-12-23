@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LOCALES, CATEGORY_META, POPULAR } from './i18n/index.mjs';
+import { COLLECTION_META } from './collections.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'node_modules', 'emojibase-data');
@@ -122,17 +123,59 @@ export function loadData() {
   const bySlug = new Map(emojis.map((e) => [e.slug, e]));
   const byEmoji = new Map(emojis.map((e) => [e.emoji, e]));
 
-  const categories = CATEGORY_META.map((meta, idx) => {
+  const groupCategories = CATEGORY_META.map((meta, idx) => {
     const index = enMessages.groups.find((g) => g.key === meta.key).order;
     return {
       ...meta,
+      kind: 'group',
       index,
       names: Object.fromEntries(LOCALES.map((l) => [l.code, messages[l.code].groups.find((g) => g.key === meta.key).message])),
       emojis: emojis.filter((e) => e.group === index),
       seq: idx,
     };
   });
-  const categoryByIndex = new Map(categories.map((c) => [c.index, c]));
+
+  // Cross-category collections (platform picks, themed picks): curated lists
+  // that reference emojis from any Unicode group.
+  const collectionCategories = COLLECTION_META.map((meta, idx) => {
+    const seen = new Set();
+    const list = [];
+    for (const ch of meta.emojis) {
+      const e = byEmoji.get(ch);
+      if (!e) {
+        console.warn(`[collection:${meta.key}] skipping missing emoji: ${ch}`);
+        continue;
+      }
+      if (seen.has(e.hexcode)) continue;
+      seen.add(e.hexcode);
+      list.push(e);
+    }
+    const coll = Object.fromEntries(LOCALES.map((l) => [l.code, l.collections[meta.key]]));
+    return {
+      key: meta.key,
+      kind: meta.kind,
+      icon: meta.icon,
+      color: meta.color,
+      index: null,
+      names: Object.fromEntries(LOCALES.map((l) => [l.code, coll[l.code].name])),
+      taglines: Object.fromEntries(LOCALES.map((l) => [l.code, coll[l.code].tagline])),
+      emojis: list,
+      seq: CATEGORY_META.length + idx,
+    };
+  });
+
+  const categories = [...groupCategories, ...collectionCategories];
+  const categoryByIndex = new Map(groupCategories.map((c) => [c.index, c]));
+
+  // Which collections each emoji belongs to (used on detail pages).
+  const membership = new Map();
+  for (const c of collectionCategories) {
+    for (const e of c.emojis) {
+      if (!membership.has(e.hexcode)) membership.set(e.hexcode, []);
+      membership.get(e.hexcode).push(c);
+    }
+  }
+  for (const e of emojis) e.collections = membership.get(e.hexcode) || [];
 
   const popular = [];
   const seenPopular = new Set();

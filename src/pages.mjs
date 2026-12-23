@@ -23,7 +23,7 @@ export function renderHome(locale, site) {
   const home = homePath(locale);
   const total = num(locale, site.emojis.length);
   const badge = fmt(t.heroBadge, { count: total, cats: site.categories.length, langs: LANGS_COUNT });
-  const lead = fmt(t.heroLead, { count: total });
+  const lead = fmt(t.heroLead, { count: total, cats: site.categories.length });
   const title = t.titleHome;
   const description = t.descHome;
 
@@ -33,15 +33,14 @@ export function renderHome(locale, site) {
   const chips = t.chips
     .map((c) => `<button type="button" class="chip" data-search-chip="${esc(c.q)}"><span aria-hidden="true">${c.e}</span><span>${esc(c.q)}</span></button>`)
     .join('');
-  const catCards = site.categories
-    .map(
-      (c) => `<a class="cat-card" href="${categoryPath(locale, c)}" style="--c:${c.color}">
+  const catCard = (c) => `<a class="cat-card" href="${categoryPath(locale, c)}" style="--c:${c.color}">
   <span class="cat-icon" aria-hidden="true">${c.icon}</span>
   <span class="cat-body"><span class="cat-name">${esc(categoryName(locale, c))}</span><span class="cat-count">${esc(fmt(t.viewCategory, { count: num(locale, c.emojis.length) }))}</span></span>
   <span class="cat-arrow" aria-hidden="true">${ICON.arrowRight}</span>
-</a>`,
-    )
-    .join('');
+</a>`;
+  const catCards = site.categories.filter((c) => c.kind === 'group').map(catCard).join('');
+  const platformCards = site.categories.filter((c) => c.kind === 'platform').map(catCard).join('');
+  const themeCards = site.categories.filter((c) => c.kind === 'theme').map(catCard).join('');
   const features = t.features
     .map((f) => `<div class="feature"><span class="feature-icon" aria-hidden="true">${f.icon}</span><h3>${esc(f.title)}</h3><p>${esc(f.desc)}</p></div>`)
     .join('');
@@ -90,6 +89,16 @@ export function renderHome(locale, site) {
   <section class="section" id="categories" data-hide-on-search>
     <div class="section-head"><h2>${esc(t.categoriesTitle)}</h2><p class="sub">${esc(t.categoriesSub)}</p></div>
     <div class="cat-grid">${catCards}</div>
+  </section>
+
+  <section class="section" id="collections" data-hide-on-search>
+    <div class="section-head"><h2>${esc(t.collectionsTitle)}</h2><p class="sub">${esc(t.collectionsSub)}</p></div>
+    <h3 class="collection-subtitle">${esc(t.platformsTitle)}</h3>
+    <p class="collection-sub">${esc(t.platformsSub)}</p>
+    <div class="cat-grid">${platformCards}</div>
+    <h3 class="collection-subtitle">${esc(t.themesTitle)}</h3>
+    <p class="collection-sub">${esc(t.themesSub)}</p>
+    <div class="cat-grid">${themeCards}</div>
   </section>
 
   <section class="section" id="features" data-hide-on-search>
@@ -156,11 +165,13 @@ export function renderCategory(locale, site, cat) {
   const name = categoryName(locale, cat);
   const countPlain = cat.emojis.length;
   const countFmt = num(locale, countPlain);
-  const tagline = locale.catTaglines[cat.key];
+  const tagline = locale.catTaglines[cat.key] || cat.taglines?.[locale.code] || '';
   const title = fmt(t.catTitleTpl, { name, count: countFmt });
   const description = fmt(t.catDescTpl, { count: countFmt, name, tagline });
   const h1 = fmt(t.catH1Tpl, { name });
-  const intro = `${tagline}. ${fmt(t.catIntroTpl, { count: countFmt, name })}`;
+  const introTpl = cat.kind === 'group' ? t.catIntroTpl : t.collIntroTpl;
+  const sentEnd = ['zh-cn', 'zh-tw', 'ja'].includes(locale.code) ? '。' : '. ';
+  const intro = `${tagline}${sentEnd}${fmt(introTpl, { count: countFmt, name })}`;
 
   const otherCats = site.categories
     .filter((c) => c.key !== cat.key)
