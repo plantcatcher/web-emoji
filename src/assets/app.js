@@ -372,6 +372,33 @@
     });
   }
 
+  /* ---------- kaomoji hub & category filter ---------- */
+  var kFilter = document.getElementById('kaomoji-filter');
+  if (kFilter) {
+    var kSections = $$('[data-kaomoji-section]');
+    var kCards = $$('.kaomoji-card');
+    var kEmpty = document.getElementById('kaomoji-empty');
+    var kEmptyText = document.getElementById('kaomoji-empty-text');
+    kFilter.addEventListener('input', function () {
+      var raw = kFilter.value.trim();
+      var tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+      var shown = 0;
+      for (var i = 0; i < kCards.length; i++) {
+        var hay = kCards[i].dataset.search || '';
+        var ok = true;
+        for (var t = 0; t < tokens.length; t++) { if (hay.indexOf(tokens[t]) === -1) { ok = false; break; } }
+        kCards[i].hidden = !ok;
+        if (ok) shown++;
+      }
+      for (var s = 0; s < kSections.length; s++) {
+        var visible = $$('.kaomoji-card', kSections[s]).some(function (c) { return !c.hidden; });
+        kSections[s].hidden = !visible;
+      }
+      if (kEmpty) kEmpty.hidden = !(raw && shown === 0);
+      if (kEmptyText && raw) kEmptyText.textContent = tpl(T.kaomojiNoResults, { q: raw });
+    });
+  }
+
   /* ---------- emoji detail page: skin tones & favorites ---------- */
   var detail = $('[data-detail]');
   if (detail) {

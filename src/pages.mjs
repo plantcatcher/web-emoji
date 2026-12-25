@@ -1,8 +1,8 @@
 // Page renderers: home, category, about, privacy, 404.
 import { SITE, LOCALES, LANGS_COUNT, DEFAULT_LOCALE } from './i18n/index.mjs';
 import {
-  esc, fmt, num, ICON, layout, alternates, emojiGrid, breadcrumb, searchTextFor,
-  homePath, categoryPath, aboutPath, privacyPath, emojiPath,
+  esc, fmt, num, ICON, layout, alternates, emojiGrid, kaomojiGrid, kaomojiSearchText, breadcrumb, searchTextFor,
+  homePath, categoryPath, aboutPath, privacyPath, emojiPath, kaomojiPath, kaomojiCategoryPath,
 } from './ui.mjs';
 
 const titleCase = (s) => s.replace(/(^|[\s&-])([a-z])/g, (m, p, c) => p + c.toUpperCase());
@@ -99,6 +99,15 @@ export function renderHome(locale, site) {
     <h3 class="collection-subtitle">${esc(t.themesTitle)}</h3>
     <p class="collection-sub">${esc(t.themesSub)}</p>
     <div class="cat-grid">${themeCards}</div>
+  </section>
+
+  <section class="section" id="kaomoji" data-hide-on-search>
+    <div class="section-head">
+      <h2>${esc(t.kaomojiTitle)}</h2>
+      <p class="sub">${esc(t.kaomojiSub)}</p>
+      <a class="section-link" href="${kaomojiPath(locale)}">${esc(fmt(t.kaomojiViewAll, { count: num(locale, site.kaomoji.all.length) }))} ${ICON.arrowRight.replace('width="20" height="20"', 'width="16" height="16"')}</a>
+    </div>
+    ${kaomojiGrid(site.kaomoji.featured, locale, { id: 'kaomoji-preview-grid' })}
   </section>
 
   <section class="section" id="features" data-hide-on-search>
@@ -294,6 +303,186 @@ export function renderProsePage(locale, site, kind) {
   };
 
   return layout({ locale, title, description, alt, canonicalPath: path, site, jsonLd: [ld], body });
+}
+
+export function renderKaomojiHome(locale, site) {
+  const t = locale.t;
+  const K = site.kaomoji;
+  const countPlain = K.all.length;
+  const countFmt = num(locale, countPlain);
+  const home = homePath(locale);
+  const suffix = '/kaomoji/';
+  const alt = alternates(suffix);
+  const title = fmt(t.kaomojiPageTitle, { count: countFmt });
+  const description = fmt(t.kaomojiPageDesc, { count: countFmt });
+  const lead = fmt(t.kaomojiLead, { count: countFmt });
+
+  const catChips = K.categories
+    .map(
+      (c) => `<a class="cat-chip" href="${kaomojiCategoryPath(locale, c)}" style="--c:${c.color}"><span aria-hidden="true">${c.icon}</span><span>${esc(categoryName(locale, c))}</span><span class="cat-chip-count">${num(locale, c.items.length)}</span></a>`,
+    )
+    .join('');
+
+  const sections = K.categories
+    .map(
+      (c) => `<section class="section kaomoji-section" data-kaomoji-section>
+    <div class="section-head">
+      <h2><span class="kaomoji-cat-ico" aria-hidden="true">${c.icon}</span> ${esc(categoryName(locale, c))}</h2>
+      <p class="sub">${esc(c.taglines[locale.code])}</p>
+      <a class="section-link" href="${kaomojiCategoryPath(locale, c)}">${esc(fmt(t.kaomojiViewCat, { count: num(locale, c.items.length) }))} ${ICON.arrowRight.replace('width="20" height="20"', 'width="16" height="16"')}</a>
+    </div>
+    ${kaomojiGrid(c.items, locale, { searchFor: (k) => kaomojiSearchText(k, locale, c) })}
+  </section>`,
+    )
+    .join('');
+
+  const body = `<main id="main">
+<div class="wrap">
+  ${breadcrumb(locale, [{ name: t.breadcrumbHome, href: home }, { name: t.nav.kaomoji }])}
+  <header class="page-head" style="--c:#ff5d8f">
+    <span class="page-head-icon kaomoji-head-icon" aria-hidden="true">(◕ᴗ◕✿)</span>
+    <div class="page-head-text">
+      <h1>${esc(t.kaomojiH1)} <span class="count-pill">${countFmt}</span></h1>
+      <p class="lead">${esc(lead)}</p>
+    </div>
+  </header>
+  <div class="filter-bar">
+    <label class="filter-box"><span class="search-icon" aria-hidden="true">${ICON.search}</span><input id="kaomoji-filter" type="search" placeholder="${esc(t.kaomojiFilterPlaceholder)}" aria-label="${esc(t.kaomojiFilterPlaceholder)}" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <nav class="kaomoji-cats" aria-label="${esc(t.kaomojiBrowseOther)}">
+    <div class="cat-chips">${catChips}</div>
+  </nav>
+  ${sections}
+  <div class="empty" id="kaomoji-empty" hidden><p class="empty-emoji" aria-hidden="true">🔍</p><p class="empty-title" id="kaomoji-empty-text"></p><p class="sub">${esc(t.searchNoneHint)}</p></div>
+</div>
+</main>`;
+
+  const canonical = SITE.origin + kaomojiPath(locale);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: title,
+        description,
+        inLanguage: locale.htmlLang,
+        isPartOf: { '@id': `${SITE.origin}/#website` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: countPlain,
+          itemListElement: K.all.slice(0, 100).map((k, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: `${k.text} ${k.labels[locale.code]}`,
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.breadcrumbHome, item: SITE.origin + home },
+          { '@type': 'ListItem', position: 2, name: t.nav.kaomoji, item: canonical },
+        ],
+      },
+    ],
+  };
+
+  return layout({
+    locale, title, description, alt, canonicalPath: kaomojiPath(locale), site, jsonLd: [ld], body,
+  });
+}
+
+export function renderKaomojiCategory(locale, site, cat) {
+  const t = locale.t;
+  const K = site.kaomoji;
+  const suffix = `/kaomoji/${cat.key}/`;
+  const alt = alternates(suffix);
+  const home = homePath(locale);
+  const name = categoryName(locale, cat);
+  const countPlain = cat.items.length;
+  const countFmt = num(locale, countPlain);
+  const tagline = cat.taglines[locale.code] || '';
+  const title = fmt(t.kaomojiCatTitleTpl, { name, count: countFmt });
+  const description = fmt(t.kaomojiCatDescTpl, { count: countFmt, name, tagline });
+  const h1 = fmt(t.kaomojiCatH1Tpl, { name });
+  const sentEnd = ['zh-cn', 'zh-tw', 'ja'].includes(locale.code) ? '。' : '. ';
+  const intro = `${tagline}${sentEnd}${fmt(t.kaomojiCatIntroTpl, { count: countFmt, name })}`;
+
+  const otherCats = [
+    `<a class="cat-chip" href="${kaomojiPath(locale)}" style="--c:#ff5d8f"><span aria-hidden="true">✿</span><span>${esc(t.nav.kaomoji)}</span><span class="cat-chip-count">${num(locale, K.all.length)}</span></a>`,
+    ...K.categories
+      .filter((c) => c.key !== cat.key)
+      .map(
+        (c) => `<a class="cat-chip" href="${kaomojiCategoryPath(locale, c)}" style="--c:${c.color}"><span aria-hidden="true">${c.icon}</span><span>${esc(categoryName(locale, c))}</span><span class="cat-chip-count">${num(locale, c.items.length)}</span></a>`,
+      ),
+  ].join('');
+
+  const body = `<main id="main">
+<div class="wrap">
+  ${breadcrumb(locale, [{ name: t.breadcrumbHome, href: home }, { name: t.nav.kaomoji, href: kaomojiPath(locale) }, { name }])}
+  <header class="page-head" style="--c:${cat.color}">
+    <span class="page-head-icon" aria-hidden="true">${cat.icon}</span>
+    <div class="page-head-text">
+      <h1>${esc(h1)} <span class="count-pill">${countFmt}</span></h1>
+      <p class="lead">${esc(intro)}</p>
+    </div>
+  </header>
+  <div class="filter-bar">
+    <label class="filter-box"><span class="search-icon" aria-hidden="true">${ICON.search}</span><input id="kaomoji-filter" type="search" placeholder="${esc(t.kaomojiFilterPlaceholder)}" aria-label="${esc(t.kaomojiFilterPlaceholder)}" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <section class="kaomoji-section kaomoji-section-single" data-kaomoji-section>
+    ${kaomojiGrid(cat.items, locale, { id: 'cat-grid', searchFor: (k) => kaomojiSearchText(k, locale, cat) })}
+  </section>
+  <div class="empty" id="kaomoji-empty" hidden><p class="empty-emoji" aria-hidden="true">🔍</p><p class="empty-title" id="kaomoji-empty-text"></p><p class="sub">${esc(t.searchNoneHint)}</p></div>
+  <nav class="other-cats" aria-label="${esc(t.kaomojiBrowseOther)}">
+    <h2 class="other-cats-title">${esc(t.kaomojiBrowseOther)}</h2>
+    <div class="cat-chips">${otherCats}</div>
+  </nav>
+</div>
+</main>`;
+
+  const canonical = SITE.origin + kaomojiCategoryPath(locale, cat);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: title,
+        description,
+        inLanguage: locale.htmlLang,
+        isPartOf: { '@id': `${SITE.origin}/#website` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: countPlain,
+          itemListElement: cat.items.map((k, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: `${k.text} ${k.labels[locale.code]}`,
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.breadcrumbHome, item: SITE.origin + home },
+          { '@type': 'ListItem', position: 2, name: t.nav.kaomoji, item: SITE.origin + kaomojiPath(locale) },
+          { '@type': 'ListItem', position: 3, name, item: canonical },
+        ],
+      },
+    ],
+  };
+
+  return layout({
+    locale, title, description, alt, canonicalPath: kaomojiCategoryPath(locale, cat), site, jsonLd: [ld], body,
+  });
 }
 
 export function render404(site) {
