@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { LOCALES, CATEGORY_META, POPULAR } from './i18n/index.mjs';
 import { COLLECTION_META } from './collections.mjs';
 import { loadKaomoji } from './kaomoji.mjs';
+import { loadSymbols } from './symbols.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'node_modules', 'emojibase-data');
@@ -191,6 +192,7 @@ export function loadData() {
   }
 
   const kaomoji = loadKaomoji();
+  const symbols = loadSymbols();
 
-  return { emojis, bySlug, byEmoji, categories, categoryByIndex, messages, popular, kaomoji };
+  return { emojis, bySlug, byEmoji, categories, categoryByIndex, messages, popular, kaomoji, symbols };
 }

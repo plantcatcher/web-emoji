@@ -6,11 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { SITE, LOCALES } from '../src/i18n/index.mjs';
 import { loadData } from '../src/data.mjs';
 import {
-  renderHome, renderCategory, renderKaomojiHome, renderKaomojiCategory, renderProsePage, render404,
+  renderHome, renderCategory, renderKaomojiHome, renderKaomojiCategory,
+  renderSymbolsHome, renderSymbolsCategory, renderProsePage, render404,
 } from '../src/pages.mjs';
 import { renderEmojiPage } from '../src/detail.mjs';
 import {
-  homePath, categoryPath, emojiPath, kaomojiPath, kaomojiCategoryPath, aboutPath, privacyPath, searchTextFor,
+  homePath, categoryPath, emojiPath, kaomojiPath, kaomojiCategoryPath,
+  symbolsPath, symbolsCategoryPath, aboutPath, privacyPath, searchTextFor,
 } from '../src/ui.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,7 +24,7 @@ fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
 const site = loadData();
-console.log(`Data: ${site.emojis.length} emojis, ${site.categories.length} categories (${site.categories.length - site.categories.filter((c) => c.kind !== 'group').length} groups + ${site.categories.filter((c) => c.kind !== 'group').length} collections), ${site.kaomoji.all.length} kaomoji in ${site.kaomoji.categories.length} categories, ${site.popular.length} popular, ${LOCALES.length} locales`);
+console.log(`Data: ${site.emojis.length} emojis, ${site.categories.length} categories (${site.categories.length - site.categories.filter((c) => c.kind !== 'group').length} groups + ${site.categories.filter((c) => c.kind !== 'group').length} collections), ${site.kaomoji.all.length} kaomoji in ${site.kaomoji.categories.length} categories, ${site.symbols.all.length} symbols in ${site.symbols.categories.length} categories, ${site.popular.length} popular, ${LOCALES.length} locales`);
 
 // Sanity: every locale must define the same UI keys as English.
 const enKeys = Object.keys(LOCALES[0].t).sort().join(',');
@@ -78,6 +80,12 @@ for (const locale of LOCALES) {
     write(pageFile(kaomojiCategoryPath(locale, kcat)), renderKaomojiCategory(locale, site, kcat));
     pageCount += 1;
   }
+  write(pageFile(symbolsPath(locale)), renderSymbolsHome(locale, site));
+  pageCount += 1;
+  for (const scat of site.symbols.categories) {
+    write(pageFile(symbolsCategoryPath(locale, scat)), renderSymbolsCategory(locale, site, scat));
+    pageCount += 1;
+  }
   write(pageFile(aboutPath(locale)), renderProsePage(locale, site, 'about'));
   write(pageFile(privacyPath(locale)), renderProsePage(locale, site, 'privacy'));
   pageCount += 2;
@@ -118,10 +126,12 @@ const staticSuffixes = [
   ...site.categories.map((c) => `/category/${c.key}/`),
   '/kaomoji/',
   ...site.kaomoji.categories.map((c) => `/kaomoji/${c.key}/`),
+  '/symbols/',
+  ...site.symbols.categories.map((c) => `/symbols/${c.key}/`),
 ];
 let pagesXml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
 for (const suffix of staticSuffixes) {
-  const priority = suffix === '/' ? '1.0' : suffix.startsWith('/category/') || suffix.startsWith('/kaomoji/') ? '0.8' : '0.4';
+  const priority = suffix === '/' ? '1.0' : suffix.startsWith('/category/') || suffix.startsWith('/kaomoji/') || suffix.startsWith('/symbols/') ? '0.8' : '0.4';
   for (const l of LOCALES) {
     pagesXml += `<url><loc>${xesc(abs(l.prefix + suffix))}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${priority}</priority>${altLinks(suffix)}</url>\n`;
   }

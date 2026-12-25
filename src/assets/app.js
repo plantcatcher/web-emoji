@@ -399,6 +399,33 @@
     });
   }
 
+  /* ---------- symbols hub & category filter ---------- */
+  var sFilter = document.getElementById('symbols-filter');
+  if (sFilter) {
+    var sSections = $$('[data-symbols-section]');
+    var sCards = $$('.symbol-card');
+    var sEmpty = document.getElementById('symbols-empty');
+    var sEmptyText = document.getElementById('symbols-empty-text');
+    sFilter.addEventListener('input', function () {
+      var raw = sFilter.value.trim();
+      var tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+      var shown = 0;
+      for (var i = 0; i < sCards.length; i++) {
+        var hay = sCards[i].dataset.search || '';
+        var ok = true;
+        for (var t = 0; t < tokens.length; t++) { if (hay.indexOf(tokens[t]) === -1) { ok = false; break; } }
+        sCards[i].hidden = !ok;
+        if (ok) shown++;
+      }
+      for (var s = 0; s < sSections.length; s++) {
+        var visible = $$('.symbol-card', sSections[s]).some(function (c) { return !c.hidden; });
+        sSections[s].hidden = !visible;
+      }
+      if (sEmpty) sEmpty.hidden = !(raw && shown === 0);
+      if (sEmptyText && raw) sEmptyText.textContent = tpl(T.symbolsNoResults, { q: raw });
+    });
+  }
+
   /* ---------- emoji detail page: skin tones & favorites ---------- */
   var detail = $('[data-detail]');
   if (detail) {

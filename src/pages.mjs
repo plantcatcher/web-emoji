@@ -1,8 +1,8 @@
 // Page renderers: home, category, about, privacy, 404.
 import { SITE, LOCALES, LANGS_COUNT, DEFAULT_LOCALE } from './i18n/index.mjs';
 import {
-  esc, fmt, num, ICON, layout, alternates, emojiGrid, kaomojiGrid, kaomojiSearchText, breadcrumb, searchTextFor,
-  homePath, categoryPath, aboutPath, privacyPath, emojiPath, kaomojiPath, kaomojiCategoryPath,
+  esc, fmt, num, ICON, layout, alternates, emojiGrid, kaomojiGrid, kaomojiSearchText, symbolGrid, symbolSearchText, breadcrumb, searchTextFor,
+  homePath, categoryPath, aboutPath, privacyPath, emojiPath, kaomojiPath, kaomojiCategoryPath, symbolsPath, symbolsCategoryPath,
 } from './ui.mjs';
 
 const titleCase = (s) => s.replace(/(^|[\s&-])([a-z])/g, (m, p, c) => p + c.toUpperCase());
@@ -108,6 +108,15 @@ export function renderHome(locale, site) {
       <a class="section-link" href="${kaomojiPath(locale)}">${esc(fmt(t.kaomojiViewAll, { count: num(locale, site.kaomoji.all.length) }))} ${ICON.arrowRight.replace('width="20" height="20"', 'width="16" height="16"')}</a>
     </div>
     ${kaomojiGrid(site.kaomoji.featured, locale, { id: 'kaomoji-preview-grid' })}
+  </section>
+
+  <section class="section" id="symbols" data-hide-on-search>
+    <div class="section-head">
+      <h2>${esc(t.symbolsTitle)}</h2>
+      <p class="sub">${esc(t.symbolsSub)}</p>
+      <a class="section-link" href="${symbolsPath(locale)}">${esc(fmt(t.symbolsViewAll, { count: num(locale, site.symbols.all.length) }))} ${ICON.arrowRight.replace('width="20" height="20"', 'width="16" height="16"')}</a>
+    </div>
+    ${symbolGrid(site.symbols.featured, locale, { id: 'symbols-preview-grid' })}
   </section>
 
   <section class="section" id="features" data-hide-on-search>
@@ -482,6 +491,186 @@ export function renderKaomojiCategory(locale, site, cat) {
 
   return layout({
     locale, title, description, alt, canonicalPath: kaomojiCategoryPath(locale, cat), site, jsonLd: [ld], body,
+  });
+}
+
+export function renderSymbolsHome(locale, site) {
+  const t = locale.t;
+  const S = site.symbols;
+  const countPlain = S.all.length;
+  const countFmt = num(locale, countPlain);
+  const home = homePath(locale);
+  const suffix = '/symbols/';
+  const alt = alternates(suffix);
+  const title = fmt(t.symbolsPageTitle, { count: countFmt });
+  const description = fmt(t.symbolsPageDesc, { count: countFmt });
+  const lead = fmt(t.symbolsLead, { count: countFmt });
+
+  const catChips = S.categories
+    .map(
+      (c) => `<a class="cat-chip" href="${symbolsCategoryPath(locale, c)}" style="--c:${c.color}"><span class="symbols-cat-ico" aria-hidden="true">${esc(c.icon)}</span><span>${esc(categoryName(locale, c))}</span><span class="cat-chip-count">${num(locale, c.items.length)}</span></a>`,
+    )
+    .join('');
+
+  const sections = S.categories
+    .map(
+      (c) => `<section class="section symbols-section" data-symbols-section>
+    <div class="section-head">
+      <h2><span class="symbols-cat-ico" aria-hidden="true">${esc(c.icon)}</span> ${esc(categoryName(locale, c))}</h2>
+      <p class="sub">${esc(c.taglines[locale.code])}</p>
+      <a class="section-link" href="${symbolsCategoryPath(locale, c)}">${esc(fmt(t.symbolsViewCat, { count: num(locale, c.items.length) }))} ${ICON.arrowRight.replace('width="20" height="20"', 'width="16" height="16"')}</a>
+    </div>
+    ${symbolGrid(c.items, locale, { searchFor: (s) => symbolSearchText(s, locale, c) })}
+  </section>`,
+    )
+    .join('');
+
+  const body = `<main id="main">
+<div class="wrap">
+  ${breadcrumb(locale, [{ name: t.breadcrumbHome, href: home }, { name: t.nav.symbols }])}
+  <header class="page-head" style="--c:#3b82f6">
+    <span class="page-head-icon symbol-head-icon" aria-hidden="true">∑</span>
+    <div class="page-head-text">
+      <h1>${esc(t.symbolsH1)} <span class="count-pill">${countFmt}</span></h1>
+      <p class="lead">${esc(lead)}</p>
+    </div>
+  </header>
+  <div class="filter-bar">
+    <label class="filter-box"><span class="search-icon" aria-hidden="true">${ICON.search}</span><input id="symbols-filter" type="search" placeholder="${esc(t.symbolsFilterPlaceholder)}" aria-label="${esc(t.symbolsFilterPlaceholder)}" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <nav class="symbols-cats" aria-label="${esc(t.symbolsBrowseOther)}">
+    <div class="cat-chips">${catChips}</div>
+  </nav>
+  ${sections}
+  <div class="empty" id="symbols-empty" hidden><p class="empty-emoji" aria-hidden="true">🔍</p><p class="empty-title" id="symbols-empty-text"></p><p class="sub">${esc(t.searchNoneHint)}</p></div>
+</div>
+</main>`;
+
+  const canonical = SITE.origin + symbolsPath(locale);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: title,
+        description,
+        inLanguage: locale.htmlLang,
+        isPartOf: { '@id': `${SITE.origin}/#website` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: countPlain,
+          itemListElement: S.all.slice(0, 100).map((s, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: `${s.text} ${s.labels[locale.code]}`,
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.breadcrumbHome, item: SITE.origin + home },
+          { '@type': 'ListItem', position: 2, name: t.nav.symbols, item: canonical },
+        ],
+      },
+    ],
+  };
+
+  return layout({
+    locale, title, description, alt, canonicalPath: symbolsPath(locale), site, jsonLd: [ld], body,
+  });
+}
+
+export function renderSymbolsCategory(locale, site, cat) {
+  const t = locale.t;
+  const S = site.symbols;
+  const suffix = `/symbols/${cat.key}/`;
+  const alt = alternates(suffix);
+  const home = homePath(locale);
+  const name = categoryName(locale, cat);
+  const countPlain = cat.items.length;
+  const countFmt = num(locale, countPlain);
+  const tagline = cat.taglines[locale.code] || '';
+  const title = fmt(t.symbolsCatTitleTpl, { name, count: countFmt });
+  const description = fmt(t.symbolsCatDescTpl, { count: countFmt, name, tagline });
+  const h1 = fmt(t.symbolsCatH1Tpl, { name });
+  const sentEnd = ['zh-cn', 'zh-tw', 'ja'].includes(locale.code) ? '。' : '. ';
+  const intro = `${tagline}${sentEnd}${fmt(t.symbolsCatIntroTpl, { count: countFmt, name })}`;
+
+  const otherCats = [
+    `<a class="cat-chip" href="${symbolsPath(locale)}" style="--c:#3b82f6"><span class="symbols-cat-ico" aria-hidden="true">∑</span><span>${esc(t.nav.symbols)}</span><span class="cat-chip-count">${num(locale, S.all.length)}</span></a>`,
+    ...S.categories
+      .filter((c) => c.key !== cat.key)
+      .map(
+        (c) => `<a class="cat-chip" href="${symbolsCategoryPath(locale, c)}" style="--c:${c.color}"><span class="symbols-cat-ico" aria-hidden="true">${esc(c.icon)}</span><span>${esc(categoryName(locale, c))}</span><span class="cat-chip-count">${num(locale, c.items.length)}</span></a>`,
+      ),
+  ].join('');
+
+  const body = `<main id="main">
+<div class="wrap">
+  ${breadcrumb(locale, [{ name: t.breadcrumbHome, href: home }, { name: t.nav.symbols, href: symbolsPath(locale) }, { name }])}
+  <header class="page-head" style="--c:${cat.color}">
+    <span class="page-head-icon symbol-head-icon" aria-hidden="true">${esc(cat.icon)}</span>
+    <div class="page-head-text">
+      <h1>${esc(h1)} <span class="count-pill">${countFmt}</span></h1>
+      <p class="lead">${esc(intro)}</p>
+    </div>
+  </header>
+  <div class="filter-bar">
+    <label class="filter-box"><span class="search-icon" aria-hidden="true">${ICON.search}</span><input id="symbols-filter" type="search" placeholder="${esc(t.symbolsFilterPlaceholder)}" aria-label="${esc(t.symbolsFilterPlaceholder)}" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <section class="symbols-section symbols-section-single" data-symbols-section>
+    ${symbolGrid(cat.items, locale, { id: 'cat-grid', searchFor: (s) => symbolSearchText(s, locale, cat) })}
+  </section>
+  <div class="empty" id="symbols-empty" hidden><p class="empty-emoji" aria-hidden="true">🔍</p><p class="empty-title" id="symbols-empty-text"></p><p class="sub">${esc(t.searchNoneHint)}</p></div>
+  <nav class="other-cats" aria-label="${esc(t.symbolsBrowseOther)}">
+    <h2 class="other-cats-title">${esc(t.symbolsBrowseOther)}</h2>
+    <div class="cat-chips">${otherCats}</div>
+  </nav>
+</div>
+</main>`;
+
+  const canonical = SITE.origin + symbolsCategoryPath(locale, cat);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: title,
+        description,
+        inLanguage: locale.htmlLang,
+        isPartOf: { '@id': `${SITE.origin}/#website` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: countPlain,
+          itemListElement: cat.items.map((s, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: `${s.text} ${s.labels[locale.code]}`,
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.breadcrumbHome, item: SITE.origin + home },
+          { '@type': 'ListItem', position: 2, name: t.nav.symbols, item: SITE.origin + symbolsPath(locale) },
+          { '@type': 'ListItem', position: 3, name, item: canonical },
+        ],
+      },
+    ],
+  };
+
+  return layout({
+    locale, title, description, alt, canonicalPath: symbolsCategoryPath(locale, cat), site, jsonLd: [ld], body,
   });
 }
 

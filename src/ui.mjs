@@ -36,6 +36,8 @@ export const categoryPath = (l, cat) => `${l.prefix}/category/${cat.key}/`;
 export const emojiPath = (l, e) => `${l.prefix}/emoji/${e.slug}/`;
 export const kaomojiPath = (l) => `${l.prefix}/kaomoji/`;
 export const kaomojiCategoryPath = (l, cat) => `${l.prefix}/kaomoji/${cat.key}/`;
+export const symbolsPath = (l) => `${l.prefix}/symbols/`;
+export const symbolsCategoryPath = (l, cat) => `${l.prefix}/symbols/${cat.key}/`;
 export const aboutPath = (l) => `${l.prefix}/about/`;
 export const privacyPath = (l) => `${l.prefix}/privacy/`;
 
@@ -79,6 +81,7 @@ function renderHeader(locale, altHrefs) {
     <nav class="nav-links" aria-label="Primary">
       <a href="${home}">${esc(t.nav.home)}</a>
       <a href="${kaomojiPath(locale)}">${esc(t.nav.kaomoji)}</a>
+      <a href="${symbolsPath(locale)}">${esc(t.nav.symbols)}</a>
       <a href="${home}#popular">${esc(t.nav.popular)}</a>
       <a href="${home}#categories">${esc(t.nav.browse)}</a>
       <a href="${aboutPath(locale)}">${esc(t.nav.about)}</a>
@@ -128,6 +131,7 @@ function renderFooter(locale, altHrefs, categories) {
         <h2>${esc(t.footerColInfo)}</h2>
         <ul>
           <li><a href="${kaomojiPath(locale)}">${esc(t.nav.kaomoji)}</a></li>
+          <li><a href="${symbolsPath(locale)}">${esc(t.nav.symbols)}</a></li>
           <li><a href="${aboutPath(locale)}">${esc(t.linkAbout)}</a></li>
           <li><a href="${privacyPath(locale)}">${esc(t.linkPrivacy)}</a></li>
           <li><a href="mailto:${SITE.email}">${esc(t.linkContact)}</a></li>
@@ -170,6 +174,7 @@ export function appConfig(locale) {
       filterNoResults: t.filterNoResults,
       filterSearchAll: t.filterSearchAll,
       kaomojiNoResults: t.kaomojiNoResults,
+      symbolsNoResults: t.symbolsNoResults,
       favAdded: t.favAdded,
       favRemoved: t.favRemoved,
       favoriteAdd: t.favoriteAdd,
@@ -313,6 +318,28 @@ export function kaomojiCard(k, locale, { search = '' } = {}) {
 export function kaomojiGrid(list, locale, opts = {}) {
   const items = list.map((k) => kaomojiCard(k, locale, opts.searchFor ? { search: opts.searchFor(k) } : {})).join('');
   return `<ul class="emoji-grid kaomoji-grid"${opts.id ? ` id="${opts.id}"` : ''}>${items}</ul>`;
+}
+
+export function symbolSearchText(s, locale, cat) {
+  const parts = [
+    s.text,
+    ...Object.values(s.labels),
+    ...Object.values(cat.names),
+    cat.taglines[locale.code],
+  ];
+  return parts.filter(Boolean).join(' ').toLowerCase();
+}
+
+export function symbolCard(s, locale, { search = '' } = {}) {
+  const t = locale.t;
+  const label = s.labels[locale.code];
+  const copyAria = esc(fmt(t.copyAria, { label }));
+  return `<li class="emoji-card symbol-card"${search ? ` data-search="${esc(search)}"` : ''}><button type="button" class="emoji-copy symbol-copy" data-copy="${esc(s.text)}" aria-label="${copyAria}"><span class="symbol-glyph" aria-hidden="true">${esc(s.text)}</span><span class="emoji-name">${esc(label)}</span><span class="emoji-copied-flag" aria-hidden="true">✓</span></button></li>`;
+}
+
+export function symbolGrid(list, locale, opts = {}) {
+  const items = list.map((s) => symbolCard(s, locale, opts.searchFor ? { search: opts.searchFor(s) } : {})).join('');
+  return `<ul class="emoji-grid symbols-grid"${opts.id ? ` id="${opts.id}"` : ''}>${items}</ul>`;
 }
 
 export function breadcrumb(locale, items) {
