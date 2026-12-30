@@ -179,6 +179,16 @@ export function appConfig(locale) {
       favRemoved: t.favRemoved,
       favoriteAdd: t.favoriteAdd,
       favoriteRemove: t.favoriteRemove,
+      selectionAria: t.selectionAria,
+      selectionLabel: t.selectionLabel,
+      selectionCount: t.selectionCount,
+      selectionClear: t.selectionClear,
+      selectionSelectAll: t.selectionSelectAll,
+      selectionSelectedAll: t.selectionSelectedAll,
+      selectionCopy: t.selectionCopy,
+      selectionCopied: t.selectionCopied,
+      selectionFailed: t.selectionFailed,
+      selectionRemove: t.selectionRemove,
       langBanner: t.langBanner,
       langBannerBtn: t.langBannerBtn,
       langBannerDismiss: t.langBannerDismiss,
@@ -266,6 +276,15 @@ ${renderFooter(locale, alt.hrefs, site.categories)}
     <button type="button" id="lang-banner-close" class="btn btn-ghost btn-sm"></button>
   </div>
 </div>
+<div class="selection-bar" id="selection-bar" role="region" aria-label="${esc(t.selectionAria)}" hidden>
+  <div class="selection-summary"><strong id="selection-count">0</strong><span id="selection-label">${esc(t.selectionLabel)}</span></div>
+  <div class="selection-chips" id="selection-chips" role="list" aria-label="${esc(t.selectionLabel)}"></div>
+  <div class="selection-actions">
+    <button type="button" class="btn btn-ghost btn-sm" id="selection-all"></button>
+    <button type="button" class="btn btn-ghost btn-sm selection-clear" id="selection-clear"><span class="selection-clear-ico" aria-hidden="true">${ICON.x}</span><span>${esc(t.selectionClear)}</span></button>
+    <button type="button" class="btn btn-primary btn-sm" id="selection-copy"></button>
+  </div>
+</div>
 <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script id="app-config" type="application/json">${cfg}</script>
 <script src="/assets/app.js" defer></script>
@@ -290,7 +309,7 @@ export function emojiCard(e, locale, { search = '' } = {}) {
   const href = emojiPath(locale, e);
   const copyAria = esc(fmt(t.copyAria, { label }));
   const detailAria = esc(fmt(t.detailAria, { label }));
-  return `<li class="emoji-card"${search ? ` data-search="${esc(search)}"` : ''}><button type="button" class="emoji-copy" data-copy="${e.emoji}" data-emoji="${e.emoji}" data-slug="${e.slug}" data-label="${esc(label)}" aria-label="${copyAria}"><span class="emoji-glyph" aria-hidden="true">${e.emoji}</span><span class="emoji-name">${esc(label)}</span><span class="emoji-copied-flag" aria-hidden="true">✓</span></button><a class="emoji-more" href="${href}" aria-label="${detailAria}" title="${detailAria}">${ICON.arrow}</a></li>`;
+  return `<li class="emoji-card"${search ? ` data-search="${esc(search)}"` : ''}><button type="button" class="emoji-copy emoji-selectable" data-copy="${e.emoji}" data-emoji="${e.emoji}" data-slug="${e.slug}" data-label="${esc(label)}" aria-label="${copyAria}"><span class="emoji-glyph" aria-hidden="true">${e.emoji}</span><span class="emoji-name">${esc(label)}</span><span class="emoji-copied-flag" aria-hidden="true">✓</span></button><a class="emoji-more" href="${href}" aria-label="${detailAria}" title="${detailAria}">${ICON.arrow}</a></li>`;
 }
 
 export function emojiGrid(list, locale, opts = {}) {
@@ -312,7 +331,7 @@ export function kaomojiCard(k, locale, { search = '' } = {}) {
   const t = locale.t;
   const label = k.labels[locale.code];
   const copyAria = esc(fmt(t.copyAria, { label }));
-  return `<li class="emoji-card kaomoji-card"${search ? ` data-search="${esc(search)}"` : ''}><button type="button" class="emoji-copy kaomoji-copy" data-copy="${esc(k.text)}" aria-label="${copyAria}"><span class="kaomoji-text" aria-hidden="true">${esc(k.text)}</span><span class="emoji-name">${esc(label)}</span><span class="emoji-copied-flag" aria-hidden="true">✓</span></button></li>`;
+  return `<li class="emoji-card kaomoji-card"${search ? ` data-search="${esc(search)}"` : ''}><button type="button" class="emoji-copy emoji-selectable kaomoji-copy" data-copy="${esc(k.text)}" aria-label="${copyAria}"><span class="kaomoji-text" aria-hidden="true">${esc(k.text)}</span><span class="emoji-name">${esc(label)}</span><span class="emoji-copied-flag" aria-hidden="true">✓</span></button></li>`;
 }
 
 export function kaomojiGrid(list, locale, opts = {}) {
@@ -334,7 +353,7 @@ export function symbolCard(s, locale, { search = '' } = {}) {
   const t = locale.t;
   const label = s.labels[locale.code];
   const copyAria = esc(fmt(t.copyAria, { label }));
-  return `<li class="emoji-card symbol-card"${search ? ` data-search="${esc(search)}"` : ''}><button type="button" class="emoji-copy symbol-copy" data-copy="${esc(s.text)}" aria-label="${copyAria}"><span class="symbol-glyph" aria-hidden="true">${esc(s.text)}</span><span class="emoji-name">${esc(label)}</span><span class="emoji-copied-flag" aria-hidden="true">✓</span></button></li>`;
+  return `<li class="emoji-card symbol-card"${search ? ` data-search="${esc(search)}"` : ''}><button type="button" class="emoji-copy emoji-selectable symbol-copy" data-copy="${esc(s.text)}" aria-label="${copyAria}"><span class="symbol-glyph" aria-hidden="true">${esc(s.text)}</span><span class="emoji-name">${esc(label)}</span><span class="emoji-copied-flag" aria-hidden="true">✓</span></button></li>`;
 }
 
 export function symbolGrid(list, locale, opts = {}) {

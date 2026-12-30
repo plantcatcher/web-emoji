@@ -71,7 +71,7 @@
     li.className = 'emoji-card';
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'emoji-copy';
+    btn.className = 'emoji-copy emoji-selectable';
     btn.dataset.copy = item.e;
     btn.dataset.emoji = item.e;
     btn.dataset.slug = item.s;
@@ -111,6 +111,7 @@
     list.forEach(function (it) { frag.appendChild(makeCard(it)); });
     grid.appendChild(frag);
     sec.hidden = false;
+    refreshSelectableCards();
   }
 
   // Once the search index is loaded we can show labels in the current language.
@@ -143,8 +144,132 @@
     recentClear.addEventListener('click', function () { store.set('ec.recent', []); renderDynamic(); });
   }
 
+  /* ---------- selection bar ---------- */
+  var selectionBar = document.getElementById('selection-bar');
+  var selectedItems = new Map();
+  var selectionChips = document.getElementById('selection-chips');
+  var selectionCount = document.getElementById('selection-count');
+  var selectionAll = document.getElementById('selection-all');
+  var selectionClear = document.getElementById('selection-clear');
+  var selectionCopy = document.getElementById('selection-copy');
+  var selectableCards = $$('.emoji-selectable');
+
+  function selectionKey(card) {
+    return card.dataset.slug ? 'e:' + card.dataset.slug : 't:' + (card.dataset.copy || '');
+  }
+
+  function updateSelectionUI() {
+    if (!selectionBar) return;
+    var count = selectedItems.size;
+    selectionBar.hidden = count === 0;
+    document.body.classList.toggle('has-selection', count > 0);
+    if (selectionCount) selectionCount.textContent = fmtNum(count);
+    if (selectionChips) {
+      selectionChips.textContent = '';
+      Array.from(selectedItems.entries()).forEach(function (entry) {
+        var key = entry[0], item = entry[1] || {};
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'selection-chip';
+        chip.dataset.key = key;
+        var label = item.label || item.text || key;
+        chip.setAttribute('aria-label', tpl(T.selectionRemove || 'Remove {label}', { label: label }));
+        chip.title = label;
+        var chipText = document.createElement('span');
+        chipText.className = 'selection-chip-text';
+        chipText.textContent = item.text || '';
+        var chipX = document.createElement('span');
+        chipX.className = 'selection-chip-x';
+        chipX.setAttribute('aria-hidden', 'true');
+        chipX.textContent = '×';
+        chip.appendChild(chipText);
+        chip.appendChild(chipX);
+        chip.addEventListener('click', function () { removeSelection(key); });
+        selectionChips.appendChild(chip);
+      });
+    }
+    if (selectionCopy) selectionCopy.textContent = tpl(T.selectionCopy || 'Copy {count}', { count: fmtNum(count) });
+    var visible = selectableCards.filter(function (card) {
+      var li = card.closest('.emoji-card');
+      return li && !li.hidden;
+    });
+    var allSelected = visible.length > 0 && visible.every(function (card) { return selectedItems.has(selectionKey(card)); });
+    if (selectionAll) {
+      selectionAll.textContent = allSelected ? (T.selectionSelectedAll || 'All selected') : (T.selectionSelectAll || 'Select all');
+      selectionAll.disabled = visible.length === 0;
+    }
+  }
+
+  function setSelected(card, on) {
+    var li = card.closest('.emoji-card');
+    var key = selectionKey(card);
+    if (on) {
+      selectedItems.set(key, { text: card.dataset.copy || '', label: card.dataset.label || '' });
+      if (li) li.classList.add('is-selected');
+      card.setAttribute('aria-pressed', 'true');
+    } else {
+      selectedItems.delete(key);
+      if (li) li.classList.remove('is-selected');
+      card.setAttribute('aria-pressed', 'false');
+    }
+    updateSelectionUI();
+  }
+
+  function removeSelection(key) {
+    var card = null;
+    for (var i = 0; i < selectableCards.length; i++) {
+      if (selectionKey(selectableCards[i]) === key) { card = selectableCards[i]; break; }
+    }
+    if (card) setSelected(card, false);
+    else { selectedItems.delete(key); updateSelectionUI(); }
+  }
+
+  function refreshSelectableCards() {
+    selectableCards = $$('.emoji-selectable');
+    selectableCards.forEach(function (card) {
+      var key = selectionKey(card);
+      card.setAttribute('aria-pressed', selectedItems.has(key) ? 'true' : 'false');
+      var li = card.closest('.emoji-card');
+      if (li) li.classList.toggle('is-selected', selectedItems.has(key));
+    });
+    updateSelectionUI();
+  }
+
+  if (selectionBar) {
+    refreshSelectableCards();
+    selectionClear.addEventListener('click', function () {
+      selectedItems.clear();
+      selectableCards.forEach(function (card) { setSelected(card, false); });
+      updateSelectionUI();
+    });
+    selectionAll.addEventListener('click', function () {
+      var visible = selectableCards.filter(function (card) {
+        var li = card.closest('.emoji-card');
+        return li && !li.hidden;
+      });
+      var allSelected = visible.length > 0 && visible.every(function (card) { return selectedItems.has(selectionKey(card)); });
+      visible.forEach(function (card) { setSelected(card, !allSelected); });
+      updateSelectionUI();
+    });
+    selectionCopy.addEventListener('click', function () {
+      var text = Array.from(selectedItems.values()).map(function (item) { return item.text; }).join(' ');
+      if (!text) return;
+      copyText(text).then(function (ok) {
+        if (!ok) { toast(T.selectionFailed || T.copyFail); return; }
+        toast(tpl(T.selectionCopied || 'Copied {count} items', { count: fmtNum(selectedItems.size) }));
+      });
+    });
+    updateSelectionUI();
+  }
+
   /* ---------- global copy delegation ---------- */
   document.addEventListener('click', function (ev) {
+    var selectable = ev.target && ev.target.closest ? ev.target.closest('.emoji-selectable') : null;
+    if (selectable && selectionBar) {
+      ev.preventDefault();
+      setSelected(selectable, !selectedItems.has(selectionKey(selectable)));
+      return;
+    }
     var target = ev.target && ev.target.closest ? ev.target.closest('[data-copy]') : null;
     if (!target) return;
     var text = target.dataset.copy;
@@ -259,6 +384,7 @@
     var frag = document.createDocumentFragment();
     results.slice(0, 300).forEach(function (r) { frag.appendChild(makeCard(r)); });
     grid.appendChild(frag);
+    refreshSelectableCards();
   }
 
   function updateUrl(q) {
